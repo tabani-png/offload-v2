@@ -1,0 +1,17 @@
+$ bun test services/builder/tests/m2-16-100x-deploy-gate -t "PRIVACY: "
+FAIL  privacy-targets-refused. invariant, sampled, exit 1
+    246 |     expect((await s.gate.run(s.input(art))).ok).toBe(false);
+                                                          ^
+    error: expect(received).toBe(expected)
+    
+    Expected: false
+    Received: true
+    
+          at <anonymous> (services/builder/tests/m2-16-100x-deploy-gate/gate.test.ts:246:49)
+    (fail) m2-16 privacy boundary > PRIVACY: a holding row over a refused path does not make it readable [0.49ms]
+    
+     4 pass
+     52 filtered out
+     3 fail
+     30 expect() calls
+    Ran 7 tests across 4 files. [50.00ms]
