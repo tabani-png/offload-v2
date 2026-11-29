@@ -12,7 +12,7 @@ cd "$ROOT"
 
 # ---- CONFIG -------------------------------------------------------------
 SLICE_ID="m2-16-100x-deploy-gate"
-BASE=""                                  # commit this slice stacks on (required once status is in_progress)
+BASE="e241980"                                # commit this slice stacks on (required once status is in_progress)
 TEST_DIRS="services/builder/tests/m2-16-100x-deploy-gate"   # one or more folders, space separated
 NEEDS_POSTGRES=0                         # 1 = tests need a real Postgres 17 at DATABASE_URL
 # -------------------------------------------------------------------------

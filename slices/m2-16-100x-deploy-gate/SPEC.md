@@ -2,7 +2,7 @@
 id: m2-16-100x-deploy-gate
 title: 100x gate on the OK, build path - after the frozen and held-out checks pass, the 100x ledger must be clean and a second-model judge must say ready before a build is ready to ship or can get its deploy approval
 milestone: M2
-status: ready
+status: in_progress
 depends_on: [p45a-build-loop]
 parallel_safe: false
 human_gated: false
