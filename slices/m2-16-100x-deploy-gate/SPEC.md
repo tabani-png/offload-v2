@@ -11,7 +11,7 @@ size: M
 parallel_group: M2-C
 owns: [services/builder/**, verify/**, skills/**]
 verify: bash slices/m2-16-100x-deploy-gate/verify.sh
-min_tests: 40
+min_tests: 60
 paths_in_scope: [services/builder/**, verify/**, skills/**, .gitignore, NOTICE, docs/API.md, docs/DATA_MODEL.md, docs/GLOSSARY.md, docs/ARCHITECTURE.md, docs/ROADMAP.md, docs/SECURITY_PRIVACY.md, docs/adr/0040-100x-gate-on-the-ok-build-path.md, docs/adr/README.md, slices/m2-16-100x-deploy-gate/**]
 paths_out_of_scope: [ee/**, apps/**, packages/**, services/api/**, services/runtime/**, services/broker/**, services/brain/**, .github/**, .claude/**, package.json, bun.lock]
 red_tests: [ORDER, LEDGER, NORULE, CLI, JUDGE, UNREVIEWED, HATCH, PRIVACY, READY, DEPLOY, PIN, REPO]
@@ -67,7 +67,10 @@ properties of the gate code itself, each shown failing once on a planted bug and
 - `BuildConfig` gains `gate_image` (default: the verification image; it must carry Node 22+), `gate_wall_ms`
   (5 min), `judge_rounds` (3), `judge_cap_usd4` (2_500 = $0.25), `worker_models` (`[]`: model ids that built, from
   config, so a judge on one of them is a self-review).
-- `ModelRoute` gains `judge_100x`.
+- `ModelRoute` gains `judge_100x`; `ModelRequest` gains an optional `max_usd4` and the reply an optional `usd4` (the
+  call's settled cost). `routerJudge` bills what the router reports and treats a missing cost as the rest of its cap.
+- `JudgeResult` carries every round's model (`models`). `worker_models` empty (the default) makes every judge a
+  self-review; a dated alias of a builder model is one too.
 - Gate order (each step only when the one before passed): target check → escape hatches → Offload's reading of the
   ledger → the pinned CLI in a fresh sandbox (`100x verify run`, `100x verify status`, `100x verify cover <code files>`,
   all `--root /work`) → reserve `judge_cap_usd4` → judge → `decideGate`. A provider outage is `infra_failed`; no room for
@@ -82,7 +85,8 @@ properties of the gate code itself, each shown failing once on a planted bug and
   `.100x/config.json` with `verify.enabled` or `review.enabled` false, `run.json` mode `mockup`.
 - Privacy boundary: the gate sandbox and the judge get only the winner's artifact and BUILD.md. Artifact paths that
   look like observer frames, OCR, session stores or Offload's local data (`.offload/`, `frames/`, `keyframes/`, `ocr/`,
-  `observations/`, `sessions/`, images, `*.sqlite`, `*.db`) are refused before anything runs. The gate never runs
+  `observations/`, `sessions/`, `fixtures/`, images, `*.sqlite`, `*.db`), and any file holding a fixture token
+  (`tok_` + 12 hex), are refused before anything runs. The gate never runs
   `100x shots`, `100x browsers` or any Playwright command and never passes a URL.
 
 ## Red tests (write these first, run them, see them fail)
@@ -116,6 +120,16 @@ is present and passing; the full suite passes (needs Postgres 17 at `DATABASE_UR
 since `BASE` matches `paths_in_scope` and none matches `paths_out_of_scope`.
 
 ## Scope changes
+- Review round 1 (independent Opus review, no blockers): fixed the judge's billing and cap (router-reported cost,
+  `max_usd4`, missing cost billed the whole rest of the cap, a 128 KB prompt limit), self-review (empty `worker_models`,
+  any round, dated aliases, empty model ids), NO RULE by file name (the gate's stricter `gateCodeFiles`), fixture rows a
+  worker copied into its artifact (`fixtures/` and fixture tokens refused), ledger ids and kinds 100x would not accept
+  (`ledger_invalid`), a CLI that cannot load (`cli_unavailable`), `--` before the cover paths, the gate sandbox's wall
+  time (3 x `gate_wall_ms`), and `ready` now also needs `gatePassed` on the gate's receipt. Red tests first
+  (`b66912b`). Three earlier tests changed with the SPEC: the exact cover argv gains `--`, the `UNREVIEWED: decideGate`
+  test names a builder model (an empty list now blocks), and the `routerJudge` test's fake router reports a cost. Not
+  taken: a stage of its own for the gate (it would change p45a's stage lists and the Mac's stage rows); the self-attested
+  planted-bug proof is recorded in ADR 0040's Consequences.
 - `services/builder/tests/p45a-build-loop/setup.ts` (p45a's shared fixture, inside `services/builder/**`) gets one dep,
   `gate: passingGate`, a stand-in that passes like a clean gate, because `BuildDeps.gate` is required: every build goes
   through the gate. No p45a test or assertion changed; all 145 p45a tests pass.

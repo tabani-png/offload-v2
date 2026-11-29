@@ -23,7 +23,7 @@ import { runAttempt, feedbackText, type AttemptResult, type WorkerPort } from ".
 import { checkHash, renderBuildMd } from "./checks.ts";
 import { toUsd4, usd4Text, type BuildConfig } from "./config.ts";
 import type { FixStore, FrozenFix } from "./fixes.ts";
-import type { DeployGate, GateOutcome } from "./gate100x/gate.ts";
+import { gatePassed, type DeployGate, type GateOutcome } from "./gate100x/gate.ts";
 import { artifactSha256, canonicalJson, HEX64, sha256Hex } from "./hash.ts";
 import type { ApprovalPort } from "./approvals.ts";
 import { runShards, type Shard, type ShardResult } from "./shards.ts";
@@ -340,7 +340,8 @@ async function runBuildInner(d: BuildDeps, i: { tenant_id: string; build_id: str
     return void (await end("infra_failed", infraNote));
   }
   if (gate.capped) return void (await end("capped", "The build cap leaves no room for the 100x judge. The checks passed, but the build is not ready to ship."));
-  if (!gate.ok) return void (await end("failed", `Needs you: the 100x gate refused this build. ${gate.words}`.trim()));
+  // Ready needs both the gate's word and a receipt the deploy approval would accept (gatePassed).
+  if (!gate.ok || !gatePassed({ gate_100x: gate.receipt })) return void (await end("failed", `Needs you: the 100x gate refused this build. ${gate.words}`.trim()));
 
   const attempts = await d.store.attempts(i.tenant_id, i.build_id);
   const definition_hash = definitions.get(win.id) ?? null;

@@ -27,7 +27,8 @@ export interface BuildConfig {
   judge_rounds: number;
   /** The 100x judge's cap, reserved before it runs: $0.25, like the verifier. */
   judge_cap_usd4: number;
-  /** Model ids that build (from config, never hard-coded): a judge on one of them is a self-review. */
+  /** Model ids that build (from config, never hard-coded): a judge on one of them, or on a dated alias of one, is a
+   * self-review. Empty (the default) means the gate cannot tell, so every judge counts as a self-review. */
   worker_models: readonly string[];
 }
 

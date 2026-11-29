@@ -6,7 +6,10 @@ export interface ModelRequest {
   system: string;
   prompt: string;
   max_tokens: number;
+  /** The most this call may cost; the router refuses or cuts a call that would cost more. */
+  max_usd4?: number;
 }
 export interface ModelPort {
-  complete(r: ModelRequest): Promise<{ text: string; model: string }>;
+  /** `usd4`: what the call cost, as the router settled it. A caller that needs it treats a missing cost as its whole cap. */
+  complete(r: ModelRequest): Promise<{ text: string; model: string; usd4?: number }>;
 }

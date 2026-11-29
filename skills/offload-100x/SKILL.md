@@ -35,7 +35,9 @@ Done when `100x verify status` says `holds` for every property and `100x verify 
 - Never write "no verification" anywhere in your files, and never set `verify.enabled` or `review.enabled` false. The
   gate refuses every escape hatch on an approved build.
 - Never ship a `.100x/` folder in the artifact. Run folders stay outside it.
-- Never waive a code file. A waiver does not excuse logic in the gate; write the property.
-- Never put screen frames, OCR text, session data, images or databases in the artifact. The gate refuses those paths,
+- Never waive a code file. A waiver does not excuse logic in the gate; write the property. Every source file that is
+  not a test needs one, wherever it sits (`vendor/`, `dist/`, `*.config.ts`, `.sh`, `.sql` too).
+- Never copy fixtures (or any `tok_` token from them) into the artifact, and never put screen frames, OCR text, session
+  data, images or databases in it. The gate refuses those paths,
   and nothing of the user's screen may reach a second model.
 - Never run `100x shots` or `100x browsers`. A routine has no screen.

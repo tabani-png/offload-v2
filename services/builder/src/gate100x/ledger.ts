@@ -5,7 +5,10 @@
 // `covering`, plus the code-file rule of `changedCode`. Rewritten in TypeScript over SandboxFile[] so the builder decides
 // the ledger state in code and checks the CLI's own answer against it. Two changes for the gate, both stricter:
 //   - a waiver never excuses a code file (a waived code file is NO RULE here; 100x only warns), and
-//   - the whole artifact counts, not a git diff (an artifact has no branch).
+//   - the whole artifact counts, not a git diff (an artifact has no branch), and
+//   - gateCodeFiles is stricter than 100x's code-file rule: vendor/, dist/, build/, *.config.*, verify/ and .mts, .cts,
+//     .sh and .sql files are code too, so logic cannot hide from NO RULE behind a file name (review round 1).
+//   - rowProblems refuses ids and kinds 100x itself would not accept, so worker text never reaches a receipt.
 //
 // A row is holds (green, current, and it has failed once on a planted bug), stale (the covered code changed after the
 // last sync, or a covered path is gone), broken (the last run failed), unproven (green but never seen failing),
@@ -29,6 +32,11 @@ const SKIP_DIRS = new Set(["node_modules", ".git", ".100x", "dist", "build", "co
 const CODE = /\.(?:mjs|cjs|js|jsx|ts|tsx|py|go|rs|java|kt|swift|rb|c|cc|cpp|h|hpp|cs|php|lua|gd|scala|ex|exs|clj|dart|zig)$/i;
 const TEST_FILE = /(?:^|\/)(?:tests?|__tests__|spec|specs|e2e|fixtures)\/|\.(?:test|spec)\.[a-z]+$|(?:^|\/)[^/]*\.config\.[a-z]+$/i;
 const FAIL_LINE = /^FAIL\s+\S/m;
+export const KINDS = ["state", "transition", "precondition", "postcondition", "invariant", "liveness"] as const;
+export const LEVELS = ["exhaustive", "bounded", "sampled"] as const;
+const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const GATE_CODE = /\.(?:mjs|cjs|js|jsx|ts|tsx|mts|cts|py|go|rs|java|kt|swift|rb|c|cc|cpp|h|hpp|cs|php|lua|gd|scala|ex|exs|clj|dart|zig|sh|bash|sql)$/i;
+const GATE_TEST = /(?:^|\/)(?:tests?|__tests__)\/|\.(?:test|spec)\.[a-z]+$/i;
 const dec = new TextDecoder();
 
 /** One TSV cell as 100x writes it: tabs and line breaks become spaces. */
@@ -112,14 +120,30 @@ export function codeFiles(files: readonly SandboxFile[]): string[] {
     .sort();
 }
 
-/** Code files with no covering property. A waiver does not count here. */
-export function noRule(files: readonly SandboxFile[], rows: readonly LedgerRow[]): string[] {
-  const props = rows.filter((r) => r.kind !== "waived");
-  return codeFiles(files).filter((p) => covering(props, p).length === 0);
+/** The gate's code files: every source file that is not a test (no skip folders, no config exemption). */
+export function gateCodeFiles(files: readonly SandboxFile[]): string[] {
+  return files.map((f) => f.path).filter((p) => GATE_CODE.test(p) && !GATE_TEST.test(p)).sort();
 }
 
-export function readLedger(files: readonly SandboxFile[]): { rows: LedgerRow[]; states: RowView[]; no_rule: string[] } {
+/** Code files (gate rule) with no covering property. A waiver does not count here. */
+export function noRule(files: readonly SandboxFile[], rows: readonly LedgerRow[]): string[] {
+  const props = rows.filter((r) => r.kind !== "waived");
+  return gateCodeFiles(files).filter((p) => covering(props, p).length === 0);
+}
+
+/** A row 100x itself would not accept: an id outside its pattern (capped at 64), an unknown kind or level. */
+export function rowProblems(row: LedgerRow): string[] {
+  const out: string[] = [];
+  if (!ID.test(row.id)) out.push("id");
+  if (row.kind !== "waived" && !(KINDS as readonly string[]).includes(row.kind)) out.push("kind");
+  if (row.kind !== "waived" && !(LEVELS as readonly string[]).includes(row.level)) out.push("level");
+  return out;
+}
+
+/** Every row's state, the code with NO RULE, and how many rows 100x would not accept (those are left out of states). */
+export function readLedger(files: readonly SandboxFile[]): { rows: LedgerRow[]; states: RowView[]; no_rule: string[]; invalid: number } {
   const f = files.find((x) => x.path === LEDGER_FILE);
   const rows = f === undefined ? [] : parseLedger(dec.decode(f.bytes));
-  return { rows, states: rows.map((r) => ({ id: r.id, kind: r.kind, ...rowState(files, r) })), no_rule: noRule(files, rows) };
+  const ok = rows.filter((r) => rowProblems(r).length === 0);
+  return { rows, states: ok.map((r) => ({ id: r.id, kind: r.kind, ...rowState(files, r) })), no_rule: noRule(files, rows), invalid: rows.length - ok.length };
 }

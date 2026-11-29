@@ -498,7 +498,7 @@ review found closed by design: a pass only counts from a fresh sandbox.
   `receipt_hash` stored. Artifacts are scanned for secret patterns before `ready`.
 - **100x gate** ([ADR 0040](adr/0040-100x-gate-on-the-ok-build-path.md), slice m2-16): after the winner's frozen and
   held-out shards passed, never instead of them, and before `ready`. The gate reads only the winner's artifact and
-  BUILD.md (frame, OCR, session-store and local-data paths are refused), refuses 100x's escape hatches (`no
+  BUILD.md (frame, OCR, session-store, local-data and fixture paths, and any file with a fixture token, are refused), refuses 100x's escape hatches (`no
   verification` in the brief, a `.100x/` run folder, `verify.enabled` or `review.enabled` false, a mockup), needs a
   clean 100x ledger (`verify/ledger.tsv`: every property holds and failed once on a planted bug, no code with NO RULE),
   runs the pinned 100x CLI 0.1.3 (Node 22+) in a fresh verification sandbox (`verify run`, `status`, `cover`), then

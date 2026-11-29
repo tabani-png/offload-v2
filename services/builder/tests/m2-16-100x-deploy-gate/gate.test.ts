@@ -133,7 +133,7 @@ describe("m2-16 judge", () => {
 
   test("JUDGE: routerJudge asks the router's judge_100x route, round by round, with the brief and the artifact only", async () => {
     const asks: ModelRequest[] = [];
-    const model = { async complete(r: ModelRequest) { asks.push(r); return { text: "Findings: none.\nVerdict: ready to ship", model: "judge-model-b" }; } };
+    const model = { async complete(r: ModelRequest) { asks.push(r); return { text: "Findings: none.\nVerdict: ready to ship", model: "judge-model-b", usd4: 100 }; } };
     const r = await routerJudge(model).judge({ tenant_id: TENANT, build_id: "b", brief_md: BRIEF_MD, files: toFiles({ "slug.ts": "// good slug\n" }), rounds: 3, cap_usd4: 2_500 });
     expect(r).toMatchObject({ status: "reviewed", model: "judge-model-b", rounds: 3, last_word: "ready" });
     expect(asks.map((a) => a.route)).toEqual(["judge_100x", "judge_100x", "judge_100x"]);
