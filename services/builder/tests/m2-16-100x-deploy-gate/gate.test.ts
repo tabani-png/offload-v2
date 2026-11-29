@@ -14,7 +14,7 @@ async function setup(o: { judge?: FakeJudge | typeof noSecondModel; worker_model
   const store = new MemoryBuildStore();
   const build_id = await queuedBuild(store);
   const provider = new GateFakeProvider();
-  const judge = o.judge ?? new FakeJudge();
+  const judge = (o.judge ?? new FakeJudge()) as FakeJudge;
   const config = buildConfig({ gate_image: GATE_IMAGE, worker_models: o.worker_models ?? ["builder-model-a"], ...(o.judge_cap_usd4 === undefined ? {} : { judge_cap_usd4: o.judge_cap_usd4 }) });
   const gate = new Gate100x({ provider, cli: async () => FAKE_CLI, judge, store, config, now: () => 0 });
   const input = (artifact: Record<string, string>, over: Partial<GateInput> = {}): GateInput => ({ tenant_id: TENANT, build_id, brief: BRIEF, brief_md: BRIEF_MD, artifact: toFiles(artifact), tag: `offload-build-${build_id}`, ceiling_usd4: 37_000, ...over });

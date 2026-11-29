@@ -22,3 +22,6 @@ DerivedData/
 # Local data
 .offload/
 tmp/
+
+# 100x run folders and the fetched CLI (slice m2-16). The ledger in verify/ is tracked.
+.100x/

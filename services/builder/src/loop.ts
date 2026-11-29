@@ -13,6 +13,9 @@
 //             its own pre-allocated cap and its own approval claim, fed the frozen check output and only the fact that
 //             the held-out check failed; winner: all shards pass, then cost, then smaller artifact (MIGRATION 5.6).
 //             An attempt never rejects, and the build waits for every attempt it started before it ends (473cafb).
+//             Then the 100x gate (slice m2-16, ADR 0040), on the winner's artifact only and only after its frozen and
+//             held-out shards passed: a clean 100x ledger and a second-model judge that says ready. UNREVIEWED, a
+//             refused gate or an escape hatch is never ready to ship; the ready receipt carries the gate's result.
 //
 // Notes stored on the build are fixed plain words chosen here: no exception text, paths, tokens or held-out output.
 import { ApprovalError } from "./approvals.ts";
@@ -20,10 +23,11 @@ import { runAttempt, feedbackText, type AttemptResult, type WorkerPort } from ".
 import { checkHash, renderBuildMd } from "./checks.ts";
 import { toUsd4, usd4Text, type BuildConfig } from "./config.ts";
 import type { FixStore, FrozenFix } from "./fixes.ts";
+import type { DeployGate, GateOutcome } from "./gate100x/gate.ts";
 import { artifactSha256, canonicalJson, HEX64, sha256Hex } from "./hash.ts";
 import type { ApprovalPort } from "./approvals.ts";
 import { runShards, type Shard, type ShardResult } from "./shards.ts";
-import type { SandboxProvider, SandboxSpec } from "./sandbox/provider.ts";
+import type { SandboxFile, SandboxProvider, SandboxSpec } from "./sandbox/provider.ts";
 import { BuildConflict, BuildEnded, HeldOutUsed, type AttemptRow, type BuildRow, type BuildState, type BuildStore, type Stage } from "./store.ts";
 
 export interface BuildDeps {
@@ -32,6 +36,8 @@ export interface BuildDeps {
   fixes: FixStore;
   provider: SandboxProvider;
   worker: WorkerPort;
+  /** The 100x gate between a passing winner and ready (m2-16). Every build goes through it. */
+  gate: DeployGate;
   config: BuildConfig;
   now: () => number;
   ids: () => string;
@@ -194,6 +200,7 @@ async function runBuildInner(d: BuildDeps, i: { tenant_id: string; build_id: str
   // 5. Workers. Each attempt: its cap reserved, its own claim, a fresh worker sandbox, fresh verification sandboxes.
   const brief_md = renderBuildMd(fix.brief, fix.check_set);
   const definitions = new Map<string, string | null>();
+  const artifacts = new Map<string, SandboxFile[]>();
   type Ran = { row: AttemptRow; frozenOutput: string; heldOutFailed: boolean; infra: boolean };
   const attemptOnce = async (ordinal: number, feedback: string | null): Promise<Ran | null> => {
     const id = d.ids();
@@ -229,6 +236,7 @@ async function runBuildInner(d: BuildDeps, i: { tenant_id: string; build_id: str
         row.artifact_bytes = res.artifact.reduce((t, f) => t + f.bytes.length, 0);
         row.artifact_files = res.artifact.map((f) => f.path);
         definitions.set(id, definitionHash(res.artifact));
+        artifacts.set(id, res.artifact);
       }
       if (res.outcome === "tamper") row.outcome = "tamper";
       else if (res.outcome === "error") row.outcome = "error";
@@ -318,6 +326,22 @@ async function runBuildInner(d: BuildDeps, i: { tenant_id: string; build_id: str
     const why = ran.map((x) => `Worker ${x.row.ordinal}: ${x.row.note}`).join(" ");
     return void (await end("failed", `No build passed every check. ${why}`.trim()));
   }
+  // 7. The 100x gate: after the frozen and held-out shards passed in fresh sandboxes, never instead of them.
+  await d.store.heartbeat(i.tenant_id, i.build_id, d.now());
+  let gate: GateOutcome;
+  try {
+    gate = await d.gate.run({ tenant_id: i.tenant_id, build_id: b.id, brief: fix.brief, brief_md, artifact: artifacts.get(win.id) ?? [], tag, ceiling_usd4: ceiling });
+  } catch (e) {
+    if (e instanceof BuildEnded) throw e;
+    return void (await end("failed", "Needs you: the 100x gate could not run, so this build is not ready to ship."));
+  }
+  if (gate.infra) {
+    await releaseIfUnspent();
+    return void (await end("infra_failed", infraNote));
+  }
+  if (gate.capped) return void (await end("capped", "The build cap leaves no room for the 100x judge. The checks passed, but the build is not ready to ship."));
+  if (!gate.ok) return void (await end("failed", `Needs you: the 100x gate refused this build. ${gate.words}`.trim()));
+
   const attempts = await d.store.attempts(i.tenant_id, i.build_id);
   const definition_hash = definitions.get(win.id) ?? null;
   const after = (await d.store.get(i.tenant_id, i.build_id))!;
@@ -333,6 +357,7 @@ async function runBuildInner(d: BuildDeps, i: { tenant_id: string; build_id: str
     definition_hash,
     winner_attempt_id: win.id,
     attempts: attempts.map((a) => ({ id: a.id, ordinal: a.ordinal, outcome: a.outcome, spent_usd: usd4Text(a.spent_usd4), frozen_pass: a.frozen_pass, held_out_pass: a.held_out_pass, sandbox_provider: a.sandbox_provider, artifact_sha256: a.artifact_sha256 })),
+    gate_100x: gate.receipt,
   };
   done(true, `Ready: worker ${win.ordinal} passed every check. Deploying is its own approval.`);
   await save({ state: "ready", ended_at: d.now(), winner_attempt_id: win.id, artifact_sha256: win.artifact_sha256, definition_hash, receipt, receipt_hash: sha256Hex(canonicalJson(receipt)) });

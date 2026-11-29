@@ -3,9 +3,10 @@
 // shapes and the closed error-code list. The approval token never appears in a response, a log or a stored row.
 //   POST /v1/fixes/{id}/build-approvals   OK, build
 //   GET  /v1/builds/{id}                  Build
-//   POST /v1/builds/{id}/deploy           deploy approval (once)
+//   POST /v1/builds/{id}/deploy           deploy approval (once; only after the 100x gate passed, m2-16)
 import { randomBytes } from "node:crypto";
 import { fromUsd4 } from "./config.ts";
+import { gatePassed } from "./gate100x/gate.ts";
 import { HEX64 } from "./hash.ts";
 import { OkBuildError, okBuild, runBuild, type BuildDeps } from "./loop.ts";
 import type { RoutinePort } from "./routines.ts";
@@ -122,6 +123,8 @@ async function deploy(d: HttpDeps, ctx: { tenant_id: string; member_id: string }
   const got = body as Record<(typeof keys)[number], string>;
   if (b.state !== "ready" || b.deployed_at !== null) return error("state_conflict", b.deployed_at !== null ? "this build is already deployed" : "only a ready build can be deployed");
   if (b.artifact_sha256 === null || b.receipt_hash === null || b.definition_hash === null) return error("state_conflict", "this build has no routine definition to deploy");
+  // m2-16: only a build whose receipt carries a passing 100x gate (ledger clean, second-model judge ready) deploys.
+  if (!gatePassed(b.receipt)) return error("state_conflict", "this build has not passed the 100x gate (a clean 100x ledger and a second-model judge that said ready)");
   const want = { artifact_sha256: b.artifact_sha256, receipt_hash: b.receipt_hash, definition_hash: b.definition_hash };
   for (const k of keys) if (got[k] !== want[k]) return error("hash_mismatch", `${k} is not this build's: read the definition again`);
   // Once: the first deploy sets deployed_at; any other gets state_conflict and changes nothing.

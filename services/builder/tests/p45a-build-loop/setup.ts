@@ -6,6 +6,8 @@ import { checkHash, type Brief, type CheckSet } from "../../src/checks.ts";
 import { buildConfig, type BuildConfig } from "../../src/config.ts";
 import { sha256Hex } from "../../src/hash.ts";
 import { okBuild, runBuild, type BuildDeps } from "../../src/loop.ts";
+import type { DeployGate } from "../../src/gate100x/gate.ts";
+import { HUNDREDX_PIN } from "../../src/gate100x/pin.ts";
 import type { FixStore, FrozenFix } from "../../src/fixes.ts";
 import type { ExecResult, Mount, Sandbox, SandboxFile, SandboxProvider, SandboxSpec } from "../../src/sandbox/provider.ts";
 import { MemoryBuildStore } from "../../src/store.ts";
@@ -226,6 +228,20 @@ export class ScriptedWorker implements WorkerPort {
 
 // ---- wiring ------------------------------------------------------------------------------------------------------
 
+/** p45a tests the loop around the 100x gate; m2-16 tests the gate itself. This stand-in passes like a clean gate. */
+export const passingGate: DeployGate = {
+  async run() {
+    return {
+      ok: true,
+      infra: false,
+      capped: false,
+      words: "",
+      spent_usd4: 0,
+      receipt: { verdict: "ready", pin: { version: HUNDREDX_PIN.version, commit: HUNDREDX_PIN.commit }, blocks: [], ledger: { properties: 1, holds: 1, rows: [{ id: "p45a-stand-in", kind: "invariant", state: "holds" }] }, judge: { status: "reviewed", model: "p45a-judge", rounds: 1, last_word: "ready" } },
+    };
+  },
+};
+
 export interface Harness {
   deps: BuildDeps;
   store: MemoryBuildStore;
@@ -254,6 +270,7 @@ export function harness(scripts: WorkerScript[] = [{}], o: { verdict?: Verdict; 
     fixes,
     provider,
     worker,
+    gate: passingGate,
     config: buildConfig(o.config ?? {}),
     now: () => clock.now,
     ids: () => `0193a6f2-${(++n).toString(16).padStart(4, "0")}-7000-8000-${"0".repeat(12)}`,
