@@ -228,3 +228,23 @@ describe("m2-16 privacy in the loop", () => {
   });
 });
 
+
+describe("m2-16 review round 1 (loop)", () => {
+  test("READY: a gate that says ok with a receipt that does not pass gatePassed never makes the build ready", async () => {
+    const h = gateHarness();
+    const real = h.deps.gate;
+    h.deps.gate = { async run(i) { const o = await real.run(i); return { ...o, ok: true, receipt: { ...o.receipt, judge: { ...o.receipt.judge!, status: "unreviewed" } } }; } };
+    const b = await finalOf(h, (await h.okAndRun()).build_id);
+    expect(b.state).toBe("failed");
+    expect(b.receipt_hash).toBeNull();
+  });
+
+  test("PRIVACY: a worker that copies a fixture's tokenised row into its artifact is refused before the gate sandbox or the judge", async () => {
+    const fix = frozenFix({ fixtures: [file("fixtures/payouts.json", '{"row":"tok_0123456789ab"}')] });
+    const h = gateHarness([{ files: { ...ledgerArtifact(), "data/sample.json": '{"row":"tok_0123456789ab"}' } }], { fix });
+    const b = await finalOf(h, (await h.okAndRun()).build_id);
+    expect(b.state).toBe("failed");
+    expect(h.provider.gateSandboxes()).toHaveLength(0);
+    expect(h.judge.calls).toHaveLength(0);
+  });
+});

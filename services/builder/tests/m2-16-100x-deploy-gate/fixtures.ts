@@ -108,7 +108,7 @@ export class GateFakeProvider extends FakeProvider {
 
 // ---- the judge ---------------------------------------------------------------------------------------------------
 
-export const READY: JudgeResult = { status: "reviewed", model: "judge-model-b", rounds: 3, last_word: "ready", spent_usd4: 1_200, note: "Three rounds, the last said ready to ship." };
+export const READY: JudgeResult = { status: "reviewed", model: "judge-model-b", models: ["judge-model-b"], rounds: 3, last_word: "ready", spent_usd4: 1_200, note: "Three rounds, the last said ready to ship." };
 
 export class FakeJudge implements JudgePort {
   readonly calls: JudgeInput[] = [];
@@ -131,7 +131,7 @@ export interface GateHarness extends Harness {
 
 /** The p45a harness with the real Gate100x (fake sandbox, fake judge) instead of setup.ts's passing gate. */
 export function gateHarness(scripts: WorkerScript[] = [{ files: ledgerArtifact() }], o: { judge?: JudgePort; config?: Partial<BuildConfig>; fix?: FrozenFix } = {}): GateHarness {
-  const h = harness(scripts, { config: { gate_image: GATE_IMAGE, ...(o.config ?? {}) }, ...(o.fix ? { fix: o.fix } : {}) });
+  const h = harness(scripts, { config: { gate_image: GATE_IMAGE, worker_models: ["builder-model-a"], ...(o.config ?? {}) }, ...(o.fix ? { fix: o.fix } : {}) });
   // Same FakeProvider state, now with the CLI answers: swap the provider everywhere it is used.
   const provider = Object.assign(new GateFakeProvider(h.provider.verdict), {});
   const judge = (o.judge as FakeJudge | undefined) ?? new FakeJudge();
