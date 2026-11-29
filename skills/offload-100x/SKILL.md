@@ -35,6 +35,9 @@ Done when `100x verify status` says `holds` for every property and `100x verify 
 - Never write "no verification" anywhere in your files, and never set `verify.enabled` or `review.enabled` false. The
   gate refuses every escape hatch on an approved build.
 - Never ship a `.100x/` folder in the artifact. Run folders stay outside it.
+- Never ship `node_modules/`, `vendor/` or a `fixtures/` folder (also not `tests/fixtures/`): the gate counts vendored
+  code as code that needs a property, and refuses fixture paths and fixture tokens outright. Write small synthetic
+  test data inline in your tests instead.
 - Never waive a code file. A waiver does not excuse logic in the gate; write the property. Every source file that is
   not a test needs one, wherever it sits (`vendor/`, `dist/`, `*.config.ts`, `.sh`, `.sql` too).
 - Never copy fixtures (or any `tok_` token from them) into the artifact, and never put screen frames, OCR text, session

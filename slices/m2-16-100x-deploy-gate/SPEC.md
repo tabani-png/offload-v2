@@ -2,7 +2,7 @@
 id: m2-16-100x-deploy-gate
 title: 100x gate on the OK, build path - after the frozen and held-out checks pass, the 100x ledger must be clean and a second-model judge must say ready before a build is ready to ship or can get its deploy approval
 milestone: M2
-status: in_progress
+status: done
 depends_on: [p45a-build-loop]
 parallel_safe: false
 human_gated: false
@@ -130,6 +130,9 @@ since `BASE` matches `paths_in_scope` and none matches `paths_out_of_scope`.
   test names a builder model (an empty list now blocks), and the `routerJudge` test's fake router reports a cost. Not
   taken: a stage of its own for the gate (it would change p45a's stage lists and the Mac's stage rows); the self-attested
   planted-bug proof is recorded in ADR 0040's Consequences.
+- Review round 2 (same reviewer, `e4d2c0a..b16b15d`): no blockers, no majors. Its notes: the fixture-token check is a
+  heuristic (untokenised values copied by a worker are caught only by the router's masking), and `node_modules/` or
+  `tests/fixtures/` in an artifact now blocks; `skills/offload-100x/SKILL.md` tells workers so.
 - `services/builder/tests/p45a-build-loop/setup.ts` (p45a's shared fixture, inside `services/builder/**`) gets one dep,
   `gate: passingGate`, a stand-in that passes like a clean gate, because `BuildDeps.gate` is required: every build goes
   through the gate. No p45a test or assertion changed; all 145 p45a tests pass.
