@@ -496,9 +496,18 @@ review found closed by design: a pass only counts from a fresh sandbox.
   over paths, types and contents. The deploy step checks `manifest.capabilities ⊆ brief.capabilities`. Receipt (JCS)
   holds every hash, attempt ids, costs, verdicts, model ids and sandbox ids; signed with the service Ed25519 key;
   `receipt_hash` stored. Artifacts are scanned for secret patterns before `ready`.
+- **100x gate** ([ADR 0040](adr/0040-100x-gate-on-the-ok-build-path.md), slice m2-16): after the winner's frozen and
+  held-out shards passed, never instead of them, and before `ready`. The gate reads only the winner's artifact and
+  BUILD.md (frame, OCR, session-store and local-data paths are refused), refuses 100x's escape hatches (`no
+  verification` in the brief, a `.100x/` run folder, `verify.enabled` or `review.enabled` false, a mockup), needs a
+  clean 100x ledger (`verify/ledger.tsv`: every property holds and failed once on a planted bug, no code with NO RULE),
+  runs the pinned 100x CLI 0.1.3 (Node 22+) in a fresh verification sandbox (`verify run`, `status`, `cover`), then
+  reserves $0.25 and asks a second-model judge through the router's `judge_100x` route. UNREVIEWED, not ready and a
+  self-review end the build `failed` with a Needs you note; no room for the judge is `capped`. The ready receipt
+  carries `gate_100x`.
 - **Deploy approval**: `POST /v1/builds/{id}/deploy` with `artifact_sha256`, `receipt_hash` and `definition_hash`. The
-  UI shows the definition in words first ([ADR 0032](adr/0032-deploy-approval-binds-definition.md)). Re-deploying a
-  deployed build is `409 state_conflict`.
+  UI shows the definition in words first ([ADR 0032](adr/0032-deploy-approval-binds-definition.md)). A build whose
+  receipt has no passing 100x gate is `409 state_conflict`. Re-deploying a deployed build is `409 state_conflict`.
 
 ```mermaid
 flowchart TB
@@ -513,7 +522,9 @@ flowchart TB
   PICK --> VER
   VER -->|fail, first time| REP[Repair turn, cap 0.15 USD] --> V3[Fresh verification] --> VER
   VER -->|fail again| FAIL
-  VER -->|pass| ART[Artifact + signed receipt]
+  VER -->|pass| G100[100x gate: ledger clean, pinned CLI agrees, second-model judge ready]
+  G100 -->|refused or UNREVIEWED| FAIL
+  G100 -->|pass| ART[Artifact + signed receipt]
   ART --> READY[ready: waits for deploy approval]
   LED[(Egress proxy reservations: hard stop 4.00 USD)] -.- W1
   LED -.- FO

@@ -45,7 +45,7 @@ properties of the gate code itself, each shown failing once on a planted bug and
   as version `0.1.3`, tag `v0.1.3` at commit `fb4449ae02c9e2e1c8c9deb20178f419be8b60f2`, release file
   `100x-engineer-skill-0.1.3.tgz` with SHA-256 `98b7b86d80bd96eaa485f86c4d817f947ed997a60092e1a1b1985aaeab3a8c52`.
   `pinnedCliFiles(tgz)` refuses any other bytes before it unpacks them. `verify/fetch-100x.sh` downloads that file,
-  checks the SHA-256 and unpacks it into `.100x/cli/` for local use. No floating `main`.
+  checks the SHA-256, unpacks it into a cache folder outside the repo and prints the CLI's path. No floating `main`.
 - New runtime component: the 100x CLI runs as a Node 22+ process **inside a fresh verification sandbox** (network
   denied, no credentials, artifact in `/work`, the pinned CLI read-only in `/check/100x`), beside the Bun builder. It
   never runs on the host and never gets a host path ([ADR 0040](../../docs/adr/0040-100x-gate-on-the-ok-build-path.md)).
@@ -116,4 +116,19 @@ is present and passing; the full suite passes (needs Postgres 17 at `DATABASE_UR
 since `BASE` matches `paths_in_scope` and none matches `paths_out_of_scope`.
 
 ## Scope changes
-None.
+- `services/builder/tests/p45a-build-loop/setup.ts` (p45a's shared fixture, inside `services/builder/**`) gets one dep,
+  `gate: passingGate`, a stand-in that passes like a clean gate, because `BuildDeps.gate` is required: every build goes
+  through the gate. No p45a test or assertion changed; all 145 p45a tests pass.
+- After the red commit, `gate.test.ts`'s `setup()` got a type cast on its judge (`as FakeJudge`) so the file typechecks.
+  No assertion changed.
+- `verify/fetch-100x.sh` unpacks into a cache folder outside the repo, not `.100x/cli/` as first written: the doc-link
+  linter walks every Markdown file in the worktree, the fetched CLI's own README links files outside its package, and
+  `scripts/` is out of scope. `.100x/` stays gitignored for 100x run folders.
+- `skills/` holds one Offload skill, `skills/offload-100x/SKILL.md`, for build workers. 100x's own skills (`100x`,
+  `100x-setup`, `100x-judge`, `100x-grind`) are not vendored: they ship inside the pinned release file. The gate does not
+  run them; it runs the CLI's `verify` commands and its own judge port, which follows `100x-judge` (rounds, the brutal
+  question, UNREVIEWED when no second model starts) and stops at the first round that is not ready (`100x-grind` would
+  fix and ask again; the repair turn is m2-07).
+- The repo's `verify/ledger.tsv` covers `services/builder/src/loop.ts`, `http.ts` and `gate100x/{gate,ledger,pin}.ts`.
+  A later slice that edits one of them fails this slice's `LEDGER:` test until it re-runs and syncs the property
+  (`verify/README.md`). That is the ledger doing its job.

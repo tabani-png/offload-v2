@@ -232,7 +232,7 @@ User model shapes (handlers in `services/brain/src/http/handlers.ts`, slices p43
 | `POST /v1/builds/{id}/cancel` | | `Build` |
 | `POST /v1/builds/{id}/retry` | | 202 `{ build_id }` for `infra_failed` builds whose approval was released ([ADR 0031](adr/0031-build-infrastructure-failures.md)); else 409 `state_conflict` |
 | `GET /v1/builds/{id}/definition` | | `{ definition, definition_hash, words[] }`: trigger, each step's capability, which account (provider + account label), limits, in words ([ADR 0032](adr/0032-deploy-approval-binds-definition.md)) |
-| `POST /v1/builds/{id}/deploy` (**deploy approval**) | `{ artifact_sha256, receipt_hash, definition_hash }` | 201 `{ routine_id, version }`; 403 `hash_mismatch`; 409 `state_conflict` unless `ready`, and for a build already deployed (once only, also when two arrive at once; a deploy that fails before the routine exists can be retried) |
+| `POST /v1/builds/{id}/deploy` (**deploy approval**) | `{ artifact_sha256, receipt_hash, definition_hash }` | 201 `{ routine_id, version }`; 403 `hash_mismatch`; 409 `state_conflict` unless `ready`, when the receipt does not carry a passing 100x gate (checked before any approval is minted, [ADR 0040](adr/0040-100x-gate-on-the-ok-build-path.md)), and for a build already deployed (once only, also when two arrive at once; a deploy that fails before the routine exists can be retried) |
 | `GET /v1/builds/{id}/receipt` | | `{ receipt, receipt_hash, signature, key_id }` |
 
 The approval token is internal: the server mints it when it accepts `build-approvals` (or `deploy`, batch approve,

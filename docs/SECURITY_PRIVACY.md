@@ -295,6 +295,7 @@ The Mac app's Sparkle update check goes to Offload's download host and carries n
 | Teeth gate refuses a check that passes on an empty workspace | `services/builder` | M2 |
 | Sandbox has no credentials and no un-tokenised fixture value in env or files; outbound connection to a non-allowlisted host fails; no registry reachable | `services/builder` | M2 |
 | Budget: three parallel reservations cannot exceed the remaining cap | `services/builder` | M2 |
+| 100x gate: runs only after the frozen and held-out checks pass; stale, broken, never-failed, NO RULE and UNREVIEWED each block ready and deploy; escape hatches refused; the gate sandbox and the second-model judge get only the winner's artifact and BUILD.md, never fixtures, frames, OCR or session stores (slice m2-16) | `services/builder` | M2 |
 | Broker re-check: a commit whose item hash differs from the approved one is refused; an undeclared read is refused | `services/broker` | M2 (m2-03-credential-broker) |
 | Item journal: crash after `sending` yields `unknown`, never re-sent | `services/runtime` | M2 |
 | EGRESS: `fetch` and socket APIs appear only in allowlisted server modules | lint test over `services/*`, `packages/*` | M2 |

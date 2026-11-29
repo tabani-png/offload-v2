@@ -330,6 +330,7 @@ Tasks:
 | m2-10 | Runtime: triggers, steps, ask before commit, item journal, breakers, kill switches, TypeScript policy rules | m2-09, m2-03 | Opus plan, Sonnet build | L | M2-D | `services/runtime/**`, `packages/policy/**` |
 | m2-11 | Minimal web page: Build progress and batch approval | m2-07, m2-10 | Sonnet | M | M2-D | `apps/web/**` |
 | [m2-12](../slices/m2-12-audit-anchors/SPEC.md) | Audit anchors and verify endpoint (runs alone in M2-A: not parallel-safe) | M1 | Sonnet | S | M2-A | `packages/db/src/audit/**`, `services/api/src/audit/**` |
+| [m2-16](../slices/m2-16-100x-deploy-gate/SPEC.md) | 100x gate on the OK, build path: clean 100x ledger and a second-model judge before ready and deploy ([ADR 0040](adr/0040-100x-gate-on-the-ok-build-path.md)) | p45a | Opus | M | M2-C | `services/builder/**`, `verify/**`, `skills/**` |
 
 ## M3. Capture to cloud
 
