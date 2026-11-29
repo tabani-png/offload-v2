@@ -1,0 +1,17 @@
+$ bun test services/builder/tests/m2-16-100x-deploy-gate -t "ORDER: |READY: "
+FAIL  gate-before-ready. precondition, sampled, exit 1
+    120 |     expect(b.state).toBe("failed");
+                              ^
+    error: expect(received).toBe(expected)
+    
+    Expected: "failed"
+    Received: "ready"
+    
+          at <anonymous> (services/builder/tests/m2-16-100x-deploy-gate/loop.test.ts:120:21)
+    (fail) m2-16 ready > READY: a broken property blocks ready [11.13ms]
+    
+     6 pass
+     50 filtered out
+     3 fail
+     26 expect() calls
+    Ran 9 tests across 4 files. [160.00ms]

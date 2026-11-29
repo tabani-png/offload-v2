@@ -1,0 +1,17 @@
+$ bun test services/builder/tests/m2-16-100x-deploy-gate -t "HATCH: "
+FAIL  escape-hatches-refused. invariant, sampled, exit 1
+    180 |     expect(out.ok).toBe(false);
+                             ^
+    error: expect(received).toBe(expected)
+    
+    Expected: false
+    Received: true
+    
+          at <anonymous> (services/builder/tests/m2-16-100x-deploy-gate/gate.test.ts:180:20)
+    (fail) m2-16 escape hatches > HATCH: 'no verification' in the brief is refused before the CLI or the judge run [3.31ms]
+    
+     2 pass
+     56 filtered out
+     1 fail
+     10 expect() calls
+    Ran 3 tests across 4 files. [22.00ms]

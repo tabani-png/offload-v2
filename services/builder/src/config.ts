@@ -19,6 +19,17 @@ export interface BuildConfig {
   stale_after_ms: number;
   /** The prebuilt image with a pinned dependency set (spike S4 pins it by digest). */
   image: string;
+  /** The 100x gate's sandbox image (ADR 0040): the verification image plus Node 22+ for the pinned 100x CLI. */
+  gate_image: string;
+  /** Each pinned-CLI command in the gate sandbox (verify run, status, cover) gets this long. */
+  gate_wall_ms: number;
+  /** The 100x judge's rounds: the code, the brief, the ship test (100x review.rounds, 3 for a routine). */
+  judge_rounds: number;
+  /** The 100x judge's cap, reserved before it runs: $0.25, like the verifier. */
+  judge_cap_usd4: number;
+  /** Model ids that build (from config, never hard-coded): a judge on one of them, or on a dated alias of one, is a
+   * self-review. Empty (the default) means the gate cannot tell, so every judge counts as a self-review. */
+  worker_models: readonly string[];
 }
 
 export class ConfigError extends Error {}
@@ -39,6 +50,11 @@ export const DEFAULT_BUILD_CONFIG: Readonly<BuildConfig> = Object.freeze({
   // Twice the longest stage without a heartbeat: one worker attempt at full wall time plus its verification.
   stale_after_ms: 2 * (WORKER_WALL_MS + VERIFY_WALL_MS),
   image: "oven/bun:1.4.4",
+  gate_image: "oven/bun:1.4.4",
+  gate_wall_ms: VERIFY_WALL_MS,
+  judge_rounds: 3,
+  judge_cap_usd4: 2_500,
+  worker_models: Object.freeze([] as string[]),
 });
 
 export function buildConfig(over: Partial<BuildConfig> = {}): BuildConfig {
@@ -56,6 +72,11 @@ export function buildConfig(over: Partial<BuildConfig> = {}): BuildConfig {
   int("verify_wall_ms", 1, 3_600_000);
   if (c.stale_after_ms < 2 * (c.worker_wall_ms + c.verify_wall_ms)) throw new ConfigError("stale_after_ms must cover a worker attempt and its verification twice");
   if (typeof c.image !== "string" || c.image === "") throw new ConfigError("image is required");
+  if (typeof c.gate_image !== "string" || c.gate_image === "") throw new ConfigError("gate_image is required");
+  int("gate_wall_ms", 1, 3_600_000);
+  int("judge_rounds", 1, 10);
+  int("judge_cap_usd4", 1, c.cap_usd4);
+  if (!Array.isArray(c.worker_models) || c.worker_models.some((m) => typeof m !== "string" || m === "")) throw new ConfigError("worker_models must be model ids");
   return c;
 }
 

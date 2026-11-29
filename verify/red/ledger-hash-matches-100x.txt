@@ -1,0 +1,17 @@
+$ bun test services/builder/tests/m2-16-100x-deploy-gate -t "LEDGER: (hashCovers|parseLedger|a property|a change)"
+FAIL  ledger-hash-matches-100x. postcondition, sampled, exit 1
+    62 |     expect(rowState(toFiles(CONFORMANCE), row).state).toBe("unproven");
+                                                               ^
+    error: expect(received).toBe(expected)
+    
+    Expected: "unproven"
+    Received: "stale"
+    
+          at <anonymous> (services/builder/tests/m2-16-100x-deploy-gate/ledger.test.ts:62:55)
+    (fail) m2-16 ledger > LEDGER: a property never seen failing (no red file, or a red file with no FAIL line) is unproven [0.15ms]
+    
+     2 pass
+     53 filtered out
+     4 fail
+     11 expect() calls
+    Ran 6 tests across 4 files. [26.00ms]

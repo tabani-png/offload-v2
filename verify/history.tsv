@@ -1,0 +1,39 @@
+ts	id	event	commit	hash	note	result
+2026-11-29T16:26:19Z	gate-unreviewed-never-passes	add	20e1668	1ef26b805e5f25ab	decideGate never passes a report whose judge is missing, unreviewed, a self-review or not ready, so UNREVIEWED is never ready to ship	unchecked
+2026-11-29T16:26:19Z	gate-unreviewed-never-passes	run	20e1668	e916ceb36a1bc563	exit 1, 0.1 s	broken
+2026-11-29T16:26:19Z	gate-unreviewed-never-passes	run	20e1668	1ef26b805e5f25ab	exit 0, 0.1 s	holds
+2026-11-29T16:26:19Z	gate-unreviewed-never-passes	sync	20e1668	1ef26b805e5f25ab	Read gate.ts fromJudge and decideGate: an unreviewed or missing judge still returns the unreviewed block	holds
+2026-11-29T16:26:31Z	ledger-hash-matches-100x	add	20e1668	6c2c2b805726233a	hashCovers gives the pinned 100x CLI's hash for the conformance fixture, and rowState marks a property stale, broken, unchecked or unproven exactly when 100x would	unchecked
+2026-11-29T16:26:31Z	ledger-hash-matches-100x	run	20e1668	da150377882268b8	exit 1, 0 s	broken
+2026-11-29T16:26:31Z	ledger-hash-matches-100x	run	20e1668	6c2c2b805726233a	exit 0, 0 s	holds
+2026-11-29T16:26:31Z	ledger-hash-matches-100x	sync	20e1668	6c2c2b805726233a	Read ledger.ts hashCovers, redProof and rowState against 100x 0.1.3 lib/verify.mjs: same columns, hash and states	holds
+2026-11-29T16:26:32Z	gate-before-ready	add	20e1668	329a6e93c43a2161	A build reaches ready only after the 100x gate passed on the winner, and the gate runs only after the winner's frozen and held-out shards passed in fresh sandboxes	unchecked
+2026-11-29T16:26:32Z	gate-before-ready	run	20e1668	45e9cedb583d6440	exit 1, 0.2 s	broken
+2026-11-29T16:26:32Z	gate-before-ready	run	20e1668	329a6e93c43a2161	exit 0, 0.2 s	holds
+2026-11-29T16:26:32Z	gate-before-ready	sync	20e1668	329a6e93c43a2161	Read loop.ts step 7: the gate runs after pickWinner and every refusal ends the build before the ready save	holds
+2026-11-29T16:26:32Z	deploy-needs-passing-gate	add	20e1668	366026b5dc461ad4	POST deploy refuses a ready build whose receipt does not carry a passing 100x gate, before any deploy approval is minted	unchecked
+2026-11-29T16:26:33Z	deploy-needs-passing-gate	run	20e1668	9178aefcb09640c4	exit 1, 0.1 s	broken
+2026-11-29T16:26:33Z	deploy-needs-passing-gate	run	20e1668	366026b5dc461ad4	exit 0, 0.1 s	holds
+2026-11-29T16:26:33Z	deploy-needs-passing-gate	sync	20e1668	366026b5dc461ad4	Read http.ts deploy: gatePassed is checked after the state checks and before the hashes, markDeployed and the approval mint	holds
+2026-11-29T16:26:42Z	pin-refuses-other-bytes	add	20e1668	a1c86926dad6b4b3	pinnedCliFiles unpacks only bytes whose SHA-256 is the pinned 100x 0.1.3 release file, and only entries inside its package folder	unchecked
+2026-11-29T16:26:42Z	pin-refuses-other-bytes	run	20e1668	443c37318b10d7f3	exit 1, 0 s	broken
+2026-11-29T16:26:42Z	pin-refuses-other-bytes	run	20e1668	a1c86926dad6b4b3	exit 0, 0 s	holds
+2026-11-29T16:26:43Z	pin-refuses-other-bytes	sync	20e1668	a1c86926dad6b4b3	Read pin.ts: the SHA-256 check comes before gunzip, and every entry outside package/ throws	holds
+2026-11-29T16:26:43Z	escape-hatches-refused	add	20e1668	1ef26b805e5f25ab	No 100x escape hatch is honored on an approved build: no verification in the brief, a .100x run folder, verify or review switched off, or a mockup run each stop the gate before the CLI or the judge	unchecked
+2026-11-29T16:26:43Z	escape-hatches-refused	run	20e1668	0210b7ad03c34570	exit 1, 0 s	broken
+2026-11-29T16:26:43Z	escape-hatches-refused	run	20e1668	1ef26b805e5f25ab	exit 0, 0 s	holds
+2026-11-29T16:26:43Z	escape-hatches-refused	sync	20e1668	1ef26b805e5f25ab	Read gate.ts escapeHatches and Gate100x.run step 2: every hatch is a block before the CLI sandbox is made	holds
+2026-11-29T16:26:43Z	privacy-targets-refused	add	20e1668	1ef26b805e5f25ab	The gate sends the sandbox and the judge only the winner's artifact and BUILD.md, and refuses frame, OCR, session-store and local-data paths before anything runs	unchecked
+2026-11-29T16:26:43Z	privacy-targets-refused	run	20e1668	92d43fd389f65ce5	exit 1, 0.1 s	broken
+2026-11-29T16:26:43Z	privacy-targets-refused	run	20e1668	1ef26b805e5f25ab	exit 0, 0.1 s	holds
+2026-11-29T16:26:44Z	privacy-targets-refused	sync	20e1668	1ef26b805e5f25ab	Read gate.ts targetProblems and Gate100x.run step 1, and the loop's GateInput: no fixtures, no host paths	holds
+2026-11-29T16:39:32Z	gate-unreviewed-never-passes	run	b66912b	ef5be73c3f55d2ae	exit 0, 0.1 s	holds
+2026-11-29T16:39:32Z	ledger-hash-matches-100x	run	b66912b	c13511080b0b890d	exit 0, 0 s	holds
+2026-11-29T16:39:32Z	gate-before-ready	run	b66912b	ff7f343f7333b195	exit 0, 0.2 s	holds
+2026-11-29T16:39:32Z	escape-hatches-refused	run	b66912b	ef5be73c3f55d2ae	exit 0, 0 s	holds
+2026-11-29T16:39:32Z	privacy-targets-refused	run	b66912b	ef5be73c3f55d2ae	exit 0, 0.1 s	holds
+2026-11-29T16:39:41Z	gate-unreviewed-never-passes	sync	b66912b	ef5be73c3f55d2ae	Review round 1: fromJudge also refuses an empty builder list, any round on a builder model or alias and empty models; unreviewed still blocks	holds
+2026-11-29T16:39:41Z	ledger-hash-matches-100x	sync	b66912b	c13511080b0b890d	Review round 1: hashCovers, redProof and rowState unchanged; added gateCodeFiles and rowProblems, readLedger leaves invalid rows out of states	holds
+2026-11-29T16:39:41Z	gate-before-ready	sync	b66912b	ff7f343f7333b195	Review round 1: step 7 now also needs gatePassed on the gate's receipt before the ready save	holds
+2026-11-29T16:39:41Z	escape-hatches-refused	sync	b66912b	ef5be73c3f55d2ae	Review round 1: escapeHatches unchanged; step 2 still blocks before the CLI sandbox; new codes ledger_invalid and cli_unavailable	holds
+2026-11-29T16:39:41Z	privacy-targets-refused	sync	b66912b	ef5be73c3f55d2ae	Review round 1: targetProblems also refuses fixtures/ paths and any file with a fixture token; the gate input is still the artifact and BUILD.md	holds

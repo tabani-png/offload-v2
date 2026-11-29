@@ -1,0 +1,17 @@
+$ bun test services/builder/tests/m2-16-100x-deploy-gate -t "UNREVIEWED: |JUDGE: "
+FAIL  gate-unreviewed-never-passes. invariant, sampled, exit 1
+    171 |     expect(decideGate({ ...clean, judge: { ...READY, status: "unreviewed" } }, { worker_models: [] }).ok).toBe(false);
+                                                                                                                    ^
+    error: expect(received).toBe(expected)
+    
+    Expected: false
+    Received: true
+    
+          at <anonymous> (services/builder/tests/m2-16-100x-deploy-gate/gate.test.ts:171:107)
+    (fail) m2-16 UNREVIEWED > UNREVIEWED: decideGate never passes an unreviewed judge, whatever it says [0.14ms]
+    
+     6 pass
+     49 filtered out
+     4 fail
+     32 expect() calls
+    Ran 10 tests across 4 files. [56.00ms]

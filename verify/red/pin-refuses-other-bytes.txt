@@ -1,0 +1,17 @@
+$ bun test services/builder/tests/m2-16-100x-deploy-gate -t "PIN: "
+FAIL  pin-refuses-other-bytes. precondition, sampled, exit 1
+    Received value: [
+      {
+        path: "100x/bin/100x.mjs",
+        bytes: Uint8Array(7) [ 47, 47, 32, 99, 108, 105, 10 ],
+      }
+    ]
+    
+          at <anonymous> (services/builder/tests/m2-16-100x-deploy-gate/pin.test.ts:65:40)
+    (fail) m2-16 pin > PIN: pinnedCliFiles refuses bytes whose SHA-256 is not the pin, before it unpacks anything [2.75ms]
+    
+     4 pass
+     54 filtered out
+     1 fail
+     20 expect() calls
+    Ran 5 tests across 4 files. [23.00ms]

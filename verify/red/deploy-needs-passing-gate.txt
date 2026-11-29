@@ -1,0 +1,17 @@
+$ bun test services/builder/tests/m2-16-100x-deploy-gate -t "DEPLOY: "
+FAIL  deploy-needs-passing-gate. precondition, sampled, exit 1
+    188 |       expect((await a.call("POST", `/v1/builds/${build_id}/deploy`, body)).status).toBe(409);
+                                                                                             ^
+    error: expect(received).toBe(expected)
+    
+    Expected: 409
+    Received: 201
+    
+          at <anonymous> (services/builder/tests/m2-16-100x-deploy-gate/loop.test.ts:188:84)
+    (fail) m2-16 deploy > DEPLOY: an UNREVIEWED gate, a not-ready judge or a stale row in the receipt is refused 409 [22.53ms]
+    
+     2 pass
+     55 filtered out
+     2 fail
+     7 expect() calls
+    Ran 4 tests across 4 files. [84.00ms]

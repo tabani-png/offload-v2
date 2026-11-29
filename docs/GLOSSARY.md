@@ -180,13 +180,19 @@ Conventions:
 | **Infra failed** | Build end state for provider outages, rate limits after retries and proxy failures. Retried, not billed to the cap ([ADR 0031](adr/0031-build-infrastructure-failures.md)). |
 | **Reaper** | The job that destroys sandboxes that outlive their build. |
 | **Sandbox** | The isolated environment a worker or verification runs in. Providers `e2b`, `docker`, `container-use`, `apple-container` (dev only). |
-| **Ready to ship** | A build whose winner passed verification and the verifier. Waits for the deploy approval. |
+| **100x gate** | The deploy gate between a passing winner and ready to ship ([ADR 0040](adr/0040-100x-gate-on-the-ok-build-path.md)): a clean **100x ledger**, the pinned 100x CLI agreeing in a fresh sandbox, then a **100x judge** that says ready. Runs after the frozen and held-out checks pass, never instead of them. **UNREVIEWED** is not passing. |
+| **100x ledger** | `verify/ledger.tsv` in an artifact (and in this repo): one row per checked property, with the code it covers, a hash of that code and a failing run on a **planted bug** in `verify/red/`. A row is `holds`, `stale` (covered code changed), `broken`, `unproven` (never seen failing) or `unchecked`. |
+| **NO RULE** | What `100x verify cover` says for a code file no property covers. The 100x gate refuses it; a waiver does not excuse a code file. |
+| **Planted bug** | One defect put in a throwaway copy of the covered code so a property's check is seen failing once. A property that never failed proves nothing. |
+| **100x judge** | A second model, through the model router's `judge_100x` route, asked "is this ready to ship? Be brutal" in rounds. A judge on a model that built the code is a self-review and does not pass. |
+| **UNREVIEWED** | The 100x judge's result when no second model could judge the build. Never ready to ship. |
+| **Ready to ship** | A build whose winner passed verification, the verifier and the 100x gate. Waits for the deploy approval. |
 
 ## Deploying and running
 
 | Term | Meaning |
 |---|---|
-| **Deploy approval** | The second OK. Exact-hash over `artifact_sha256`, `receipt_hash` and `definition_hash`. Nothing installs without it. |
+| **Deploy approval** | The second OK. Exact-hash over `artifact_sha256`, `receipt_hash` and `definition_hash`, on a build whose receipt carries a passing 100x gate. Nothing installs without it. |
 | **Routine** | A deployed fix that runs on triggers. Has immutable versions. States `active`, `paused`, `needs_review`, `retired`. |
 | **Trigger** | `schedule` (cron), `manual`, `webhook` (M6) or `event` (an Offload event). |
 | **Run** | One execution of a routine. |
